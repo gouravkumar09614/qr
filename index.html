@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>UPI QR Payment Generator</title>
+
+    <meta name="description" content="Free UPI QR Code Generator. Create and download UPI payment QR codes instantly.">
+
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #e8f0ff, #f5f7fb);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            padding: 30px;
+            border-radius: 18px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.10);
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 42px;
+            margin-bottom: 5px;
+        }
+
+        h1 {
+            font-size: 24px;
+            color: #172554;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            text-align: left;
+            margin-bottom: 17px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            color: #334155;
+            margin-bottom: 7px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            font-size: 15px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        input:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+        }
+
+        button {
+            width: 100%;
+            border: none;
+            padding: 14px;
+            border-radius: 9px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: 0.2s;
+        }
+
+        .generate-btn {
+            background: #2563eb;
+            color: white;
+        }
+
+        .generate-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .download-btn {
+            background: #16a34a;
+            color: white;
+        }
+
+        .download-btn:hover {
+            background: #15803d;
+        }
+
+        .copy-btn {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .copy-btn:hover {
+            background: #cbd5e1;
+        }
+
+        #result {
+            display: none;
+            margin-top: 25px;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 20px;
+        }
+
+        #qrcode {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px auto;
+            padding: 12px;
+            background: white;
+            width: fit-content;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+        }
+
+        #qrcode img {
+            display: block;
+            max-width: 100%;
+        }
+
+        .payment-info {
+            background: #f1f5f9;
+            padding: 13px;
+            border-radius: 9px;
+            font-size: 14px;
+            color: #334155;
+            line-height: 1.8;
+            overflow-wrap: anywhere;
+        }
+
+        .error {
+            display: none;
+            color: #dc2626;
+            background: #fef2f2;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+
+        .footer {
+            margin-top: 25px;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        @media(max-width: 450px) {
+            .card {
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="card">
+
+    <div class="logo">💳</div>
+
+    <h1>UPI QR Generator</h1>
+
+    <p class="subtitle">
+        Generate your payment QR code instantly
+    </p>
+
+    <div class="input-group">
+        <label for="upiId">UPI ID</label>
+        <input
+            type="text"
+            id="upiId"
+            placeholder="example@upi"
+            autocomplete="off"
+        >
+    </div>
+
+    <div class="input-group">
+        <label for="payeeName">Payee Name</label>
+        <input
+            type="text"
+            id="payeeName"
+            placeholder="Your Business Name"
+            maxlength="100"
+        >
+    </div>
+
+    <div class="input-group">
+        <label for="amount">Amount (INR)</label>
+        <input
+            type="number"
+            id="amount"
+            placeholder="100.00"
+            min="0.01"
+            step="0.01"
+        >
+    </div>
+
+    <div class="input-group">
+        <label for="note">Payment Description (Optional)</label>
+        <input
+            type="text"
+            id="note"
+            placeholder="Payment for order"
+            maxlength="100"
+        >
+    </div>
+
+    <button class="generate-btn" onclick="generateQR()">
+        Generate QR Code
+    </button>
+
+    <div class="error" id="error"></div>
+
+    <div id="result">
+
+        <h3>Scan to Pay</h3>
+
+        <div id="qrcode"></div>
+
+        <div class="payment-info" id="paymentInfo"></div>
+
+        <button class="download-btn" onclick="downloadQR()">
+            ⬇ Download QR Code
+        </button>
+
+        <button class="copy-btn" onclick="copyUPILink()">
+            Copy Payment Link
+        </button>
+
+    </div>
+
+    <div class="footer">
+        Free UPI QR Generator | Powered by QRCode.js
+    </div>
+
+</div>
+
+<script>
+
+    let currentUPILink = "";
+
+    function generateQR() {
+
+        const upiId = document.getElementById("upiId").value.trim();
+        const payeeName = document.getElementById("payeeName").value.trim();
+        const amountValue = document.getElementById("amount").value.trim();
+        const note = document.getElementById("note").value.trim();
+
+        const error = document.getElementById("error");
+        const result = document.getElementById("result");
+        const qrContainer = document.getElementById("qrcode");
+
+        error.style.display = "none";
+        result.style.display = "none";
+
+        // Validate fields
+
+        if (!upiId || !payeeName || !amountValue) {
+            showError("Please fill in UPI ID, Payee Name and Amount.");
+            return;
+        }
+
+        if (!/^[^@\s]+@[^@\s]+$/.test(upiId)) {
+            showError("Please enter a valid-looking UPI ID.");
+            return;
+        }
+
+        const amount = Number(amountValue);
+
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000) {
+            showError("Please enter a valid amount.");
+            return;
+        }
+
+        if (typeof QRCode === "undefined") {
+            showError("QR library failed to load. Please check your internet connection and refresh.");
+            return;
+        }
+
+        // Create UPI payment URI
+
+        const params = new URLSearchParams();
+
+        params.set("pa", upiId);
+        params.set("pn", payeeName);
+        params.set("am", amount.toFixed(2));
+        params.set("cu", "INR");
+
+        if (note) {
+            params.set("tn", note);
+        }
+
+        currentUPILink = "upi://pay?" + params.toString();
+
+        // Generate QR code
+
+        qrContainer.innerHTML = "";
+
+        try {
+
+            new QRCode(qrContainer, {
+                text: currentUPILink,
+                width: 250,
+                height: 250,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            document.getElementById("paymentInfo").innerHTML =
+                "<strong>Payee:</strong> " + escapeHTML(payeeName) +
+                "<br><strong>UPI ID:</strong> " + escapeHTML(upiId) +
+                "<br><strong>Amount:</strong> ₹" + amount.toFixed(2);
+
+            result.style.display = "block";
+
+        } catch (e) {
+            console.error(e);
+            showError("QR generation failed. Please try again.");
+        }
+    }
+
+    function showError(message) {
+        const error = document.getElementById("error");
+        error.textContent = message;
+        error.style.display = "block";
+    }
+
+    function escapeHTML(value) {
+        return value.replace(/[&<>"']/g, function(char) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            }[char];
+        });
+    }
+
+    function downloadQR() {
+
+        const qrContainer = document.getElementById("qrcode");
+
+        const canvas = qrContainer.querySelector("canvas");
+        const img = qrContainer.querySelector("img");
+
+        let imageURL;
+
+        if (canvas) {
+            imageURL = canvas.toDataURL("image/png");
+        } else if (img && img.src) {
+            imageURL = img.src;
+        } else {
+            showError("QR code is not ready yet.");
+            return;
+        }
+
+        const link = document.createElement("a");
+
+        link.href = imageURL;
+        link.download = "UPI-Payment-QR.png";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+    }
+
+    async function copyUPILink() {
+
+        if (!currentUPILink) return;
+
+        try {
+
+            await navigator.clipboard.writeText(currentUPILink);
+
+            alert("UPI Payment Link Copied!");
+
+        } catch (e) {
+
+            const textarea = document.createElement("textarea");
+            textarea.value = currentUPILink;
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            document.execCommand("copy");
+            textarea.remove();
+
+            alert("UPI Payment Link Copied!");
+
+        }
+    }
+
+</script>
+
+</body>
+</html>
