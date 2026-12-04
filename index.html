@@ -1,277 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>UPI QR Management System</title>
-
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
-
-<style>
-
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    min-height: 100vh;
-    padding: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg,#e8f0ff,#f5f7fb);
-    font-family: Arial,sans-serif;
-}
-
-.card {
-    width: 100%;
-    max-width: 430px;
-    padding: 28px;
-    background: white;
-    border-radius: 18px;
-    text-align: center;
-    box-shadow: 0 10px 35px rgba(0,0,0,.1);
-}
-
-h1 {
-    color: #172554;
-    font-size: 24px;
-}
-
-.subtitle {
-    color: #64748b;
-    font-size: 14px;
-}
-
-.input-group {
-    text-align: left;
-    margin-top: 17px;
-}
-
-label {
-    display: block;
-    margin-bottom: 7px;
-    font-size: 13px;
-    font-weight: bold;
-}
-
-input {
-    width: 100%;
-    padding: 13px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 15px;
-}
-
-button {
-    width: 100%;
-    padding: 14px;
-    margin-top: 11px;
-    border: none;
-    border-radius: 9px;
-    font-size: 15px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-button:disabled {
-    opacity: .6;
-    cursor: not-allowed;
-}
-
-.generate {
-    background: #2563eb;
-    color: white;
-}
-
-.download {
-    background: #16a34a;
-    color: white;
-}
-
-.whatsapp {
-    background: #25D366;
-    color: white;
-}
-
-.copy {
-    background: #e2e8f0;
-    color: #1e293b;
-}
-
-#result {
-    display: none;
-    margin-top: 25px;
-    border-top: 1px solid #ddd;
-    padding-top: 20px;
-}
-
-#qrImage {
-    display: block;
-    width: 300px;
-    max-width: 100%;
-    margin: 20px auto;
-    background: white;
-    border: 1px solid #ddd;
-    border-radius: 10px;
-}
-
-.info {
-    background: #f1f5f9;
-    padding: 14px;
-    border-radius: 9px;
-    text-align: left;
-    font-size: 14px;
-    line-height: 1.9;
-    overflow-wrap: anywhere;
-}
-
-#message {
-    display: none;
-    padding: 12px;
-    margin-top: 12px;
-    border-radius: 8px;
-    font-size: 13px;
-    overflow-wrap: anywhere;
-}
-
-.form-hidden {
-    display: none !important;
-}
-
-.footer {
-    margin-top: 25px;
-    font-size: 12px;
-    color: #94a3b8;
-}
-
-.share-link {
-    margin-top: 15px;
-    padding: 12px;
-    background: #eff6ff;
-    border-radius: 8px;
-    text-align: left;
-    font-size: 12px;
-    overflow-wrap: anywhere;
-}
-
-</style>
-
-</head>
-
-<body>
-
-<div class="card">
-
-    <div style="font-size:40px">💳</div>
-
-    <h1>UPI QR Generator</h1>
-
-    <p class="subtitle">
-        Generate, Save and Share Payment QR
-    </p>
-
-    <div id="inputForm">
-
-        <div class="input-group">
-
-            <label>UPI ID</label>
-
-            <input id="upiId"
-            placeholder="example@upi"
-            autocomplete="off">
-
-        </div>
-
-        <div class="input-group">
-
-            <label>Payee Name</label>
-
-            <input id="payeeName"
-            placeholder="Business Name">
-
-        </div>
-
-        <div class="input-group">
-
-            <label>Amount (INR)</label>
-
-            <input id="amount"
-            type="number"
-            min="0.01"
-            step="0.01"
-            placeholder="100">
-
-        </div>
-
-        <div class="input-group">
-
-            <label>Payment Description</label>
-
-            <input id="note"
-            placeholder="Order / Invoice Details">
-
-        </div>
-
-        <button class="generate" id="generateButton"
-        onclick="generateQR()">
-
-            Generate QR Code
-
-        </button>
-
-    </div>
-
-    <div id="message"></div>
-
-    <div id="result">
-
-        <h3>Scan to Pay</h3>
-
-        <img id="qrImage" alt="UPI QR Code">
-
-        <div class="info" id="paymentInfo"></div>
-
-        <div class="share-link">
-
-            <strong>QR Sharing Link:</strong>
-
-            <div id="shareLinkText"></div>
-
-        </div>
-
-        <button class="download" onclick="downloadQR()">
-            Download QR PNG
-        </button>
-
-        <button class="whatsapp" onclick="shareWhatsApp()">
-            Share QR on WhatsApp
-        </button>
-
-        <button class="copy" onclick="copyQRImage()">
-            Copy QR Image
-        </button>
-
-        <button class="copy" onclick="copyShareLink()">
-            Copy Sharing Link
-        </button>
-
-        <p style="font-size:12px;color:#64748b">
-            Refresh page to generate another QR.
-        </p>
-
-    </div>
-
-    <div class="footer">
-        UPI QR Management System
-    </div>
-
-</div>
-
-
 <script>
 
 // =====================================
@@ -349,7 +75,7 @@ function escapeHTML(value) {
 
 
 // =====================================
-// CREATE COMPLETE GITHUB SHARE URL
+// CREATE GITHUB SHARE URL
 // =====================================
 
 function createShareURL() {
@@ -366,19 +92,16 @@ function createShareURL() {
 
 
 // =====================================
-// SAVE TO GOOGLE SHEETS
+// GOOGLE SHEETS SAVE
 // =====================================
 
 async function saveToGoogleSheets(data) {
 
-    if (
-        !GOOGLE_SCRIPT_URL ||
-        GOOGLE_SCRIPT_URL.includes("PASTE_YOUR")
-    ) {
+    if (!GOOGLE_SCRIPT_URL) {
 
         showMessage(
-            "QR generated, but Google Sheets is not configured.",
-            "#d97706"
+            "Google Sheets URL missing.",
+            "#dc2626"
         );
 
         return;
@@ -404,7 +127,7 @@ async function saveToGoogleSheets(data) {
         });
 
         showMessage(
-            "QR generated! Google Sheets submission sent. Check QR_Log.",
+            "QR generated. Google Sheets submission sent. Check QR_Log.",
             "#16a34a"
         );
 
@@ -425,7 +148,7 @@ async function saveToGoogleSheets(data) {
 
 
 // =====================================
-// GENERATE QR CODE
+// GENERATE QR
 // =====================================
 
 async function generateQR(sharedData=null, sharedRecordId=null) {
@@ -435,6 +158,13 @@ async function generateQR(sharedData=null, sharedRecordId=null) {
     button.disabled = true;
 
     try {
+
+        // LOAD QR LIBRARY
+
+        await loadQRCodeLibrary();
+
+
+        // GET FORM DATA
 
         const upiId = sharedData
             ? sharedData.pa
@@ -479,7 +209,11 @@ async function generateQR(sharedData=null, sharedRecordId=null) {
 
         const amount = Number(amountValue);
 
-        if (!Number.isFinite(amount) || amount <= 0) {
+        if (
+            !Number.isFinite(amount) ||
+            amount <= 0 ||
+            amount > 10000000
+        ) {
 
             showMessage(
                 "Enter a valid amount.",
@@ -490,30 +224,8 @@ async function generateQR(sharedData=null, sharedRecordId=null) {
 
         }
 
-        if (amount > 10000000) {
 
-            showMessage(
-                "Amount exceeds the allowed limit.",
-                "#dc2626"
-            );
-
-            return;
-
-        }
-
-        if (!window.QRCode) {
-
-            showMessage(
-                "QR library failed to load.",
-                "#dc2626"
-            );
-
-            return;
-
-        }
-
-
-        // CREATE UPI PAYMENT URI
+        // CREATE UPI URI
 
         const params = new URLSearchParams();
 
@@ -535,18 +247,18 @@ async function generateQR(sharedData=null, sharedRecordId=null) {
             "upi://pay?" + params.toString();
 
 
-        // PRESERVE ORIGINAL RECORD ID
+        // PRESERVE RECORD ID
 
         currentRecordId =
             sharedRecordId || createRecordID();
 
 
-        // CREATE SHAREABLE URL
+        // CREATE SHARE LINK
 
         currentShareURL = createShareURL();
 
 
-        // GENERATE QR
+        // GENERATE QR CANVAS
 
         const canvas = document.createElement("canvas");
 
@@ -577,14 +289,13 @@ async function generateQR(sharedData=null, sharedRecordId=null) {
         );
 
 
-        // CONVERT CANVAS TO PNG
+        // CONVERT TO PNG
 
         qrBlob = await new Promise(resolve => {
 
             canvas.toBlob(resolve, "image/png");
 
         });
-
 
         if (!qrBlob) {
 
@@ -593,7 +304,7 @@ async function generateQR(sharedData=null, sharedRecordId=null) {
         }
 
 
-        // DISPLAY QR IMAGE
+        // DISPLAY IMAGE
 
         const imageURL = URL.createObjectURL(qrBlob);
 
@@ -610,7 +321,7 @@ async function generateQR(sharedData=null, sharedRecordId=null) {
         image.dataset.url = imageURL;
 
 
-        // DISPLAY PAYMENT DETAILS
+        // PAYMENT DETAILS
 
         document.getElementById("paymentInfo").innerHTML =
 
@@ -638,15 +349,13 @@ async function generateQR(sharedData=null, sharedRecordId=null) {
             currentShareURL;
 
 
-        // DISPLAY RESULT
-
         document.getElementById("result").style.display = "block";
 
         document.getElementById("inputForm")
             .classList.add("form-hidden");
 
 
-        // SAVE ONLY NEW QR RECORDS
+        // SAVE ONLY NEW QR
 
         if (!sharedData) {
 
@@ -710,7 +419,7 @@ async function generateQR(sharedData=null, sharedRecordId=null) {
 
 
 // =====================================
-// DOWNLOAD QR PNG
+// DOWNLOAD QR
 // =====================================
 
 function downloadQR() {
@@ -737,7 +446,7 @@ function downloadQR() {
 
 
 // =====================================
-// WHATSAPP SHARE
+// WHATSAPP SHARING
 // =====================================
 
 async function shareWhatsApp() {
@@ -757,13 +466,9 @@ async function shareWhatsApp() {
     try {
 
         if (
-
             navigator.share &&
-
             navigator.canShare &&
-
             navigator.canShare({files:[file]})
-
         ) {
 
             await navigator.share({
@@ -785,9 +490,7 @@ async function shareWhatsApp() {
 
             downloadQR();
 
-            alert(
-                "QR downloaded. Attach it in WhatsApp."
-            );
+            alert("QR downloaded. Attach it in WhatsApp.");
 
         }
 
@@ -834,9 +537,7 @@ async function copyQRImage() {
 
     catch(error) {
 
-        alert(
-            "Image copying unavailable. Please download QR."
-        );
+        alert("Image copying unavailable. Download QR.");
 
     }
 
@@ -859,9 +560,7 @@ async function copyShareLink() {
 
     try {
 
-        await navigator.clipboard.writeText(
-            currentShareURL
-        );
+        await navigator.clipboard.writeText(currentShareURL);
 
         alert("QR Sharing Link copied successfully!");
 
@@ -869,10 +568,7 @@ async function copyShareLink() {
 
     catch(error) {
 
-        prompt(
-            "Copy QR sharing link:",
-            currentShareURL
-        );
+        prompt("Copy sharing link:", currentShareURL);
 
     }
 
@@ -880,7 +576,7 @@ async function copyShareLink() {
 
 
 // =====================================
-// LOAD SHARED QR FROM URL
+// LOAD SHARED QR
 // =====================================
 
 window.addEventListener("DOMContentLoaded", async function() {
@@ -892,7 +588,6 @@ window.addEventListener("DOMContentLoaded", async function() {
     const sharedUPI = params.get("upi");
 
     const recordId = params.get("rid");
-
 
     if (!sharedUPI) return;
 
@@ -923,7 +618,6 @@ window.addEventListener("DOMContentLoaded", async function() {
 
         };
 
-
         if (
             !sharedData.pa ||
             !sharedData.pn ||
@@ -934,15 +628,9 @@ window.addEventListener("DOMContentLoaded", async function() {
 
         }
 
-
-        // LOAD ORIGINAL QR WITHOUT CREATING NEW SHEET ENTRY
-
         await generateQR(
-
             sharedData,
-
             recordId || null
-
         );
 
     }
@@ -961,6 +649,3 @@ window.addEventListener("DOMContentLoaded", async function() {
 });
 
 </script>
-
-</body>
-</html>
