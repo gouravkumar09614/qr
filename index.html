@@ -1,97 +1,534 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UPI QR Generator</title>
-<style>
-*{box-sizing:border-box}
-body{
-margin:0;padding:20px;min-height:100vh;
-display:flex;align-items:center;justify-content:center;
-background:linear-gradient(135deg,#e8f0ff,#f5f7fb);
-font-family:Arial,sans-serif
-}
-.card{
-width:100%;max-width:430px;padding:26px;
-background:white;border-radius:18px;text-align:center;
-box-shadow:0 10px 35px #0001
-}
-h1{color:#172554;font-size:24px}
-.subtitle{color:#64748b;font-size:14px}
-.group{text-align:left;margin-top:16px}
-label{display:block;font-size:13px;font-weight:bold;margin-bottom:7px}
-input{
-width:100%;padding:13px;border:1px solid #cbd5e1;
-border-radius:8px;font-size:15px
-}
-button{
-width:100%;padding:14px;margin-top:11px;
-border:0;border-radius:9px;font-size:15px;
-font-weight:bold;cursor:pointer
-}
-button:disabled{opacity:.6}
-.generate{background:#2563eb;color:white}
-.download{background:#16a34a;color:white}
-.whatsapp{background:#25d366;color:white}
-.copy{background:#e2e8f0;color:#1e293b}
-#result{display:none;margin-top:24px;border-top:1px solid #ddd;padding-top:18px}
-#qrImage{width:300px;max-width:100%;margin:18px auto;display:block}
-.info,.share{
-padding:13px;background:#f1f5f9;border-radius:9px;
-text-align:left;font-size:14px;line-height:1.8;overflow-wrap:anywhere
-}
-.share{margin-top:12px;background:#eff6ff;font-size:12px}
-#message{display:none;margin-top:12px;padding:12px;border-radius:8px;text-align:left;font-size:13px;overflow-wrap:anywhere}
-.footer{margin-top:24px;font-size:12px;color:#94a3b8}
-.hidden{display:none!important}
-</style>
-<script src="./qrcode.min.js" defer></script>
-<script src="./app.js" defer></script>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        name="theme-color"
+        content="#2563eb"
+    >
+
+    <meta
+        name="description"
+        content="Generate, download and share UPI payment QR codes."
+    >
+
+    <title>UPI QR Generator</title>
+
+    <!-- QR Code Library - Load First -->
+    <script src="./qrcode.min.js" defer></script>
+
+    <!-- Application JavaScript - Load After QR Library -->
+    <script src="./app.js" defer></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #e8f0ff,
+                    #f5f7fb
+                );
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            color: #1e293b;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 460px;
+
+            padding: 28px;
+
+            background: #ffffff;
+
+            border-radius: 18px;
+
+            box-shadow:
+                0 10px 35px rgba(0, 0, 0, 0.08);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .logo {
+            font-size: 46px;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            margin: 0;
+
+            font-size: 25px;
+
+            color: #172554;
+        }
+
+        .subtitle {
+            margin-top: 9px;
+
+            color: #64748b;
+
+            font-size: 14px;
+
+            line-height: 1.5;
+        }
+
+        .group {
+            margin-top: 18px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+
+            margin-bottom: 7px;
+
+            font-size: 13px;
+
+            font-weight: bold;
+
+            color: #334155;
+        }
+
+        input {
+            display: block;
+
+            width: 100%;
+
+            padding: 14px;
+
+            border: 1px solid #cbd5e1;
+
+            border-radius: 9px;
+
+            outline: none;
+
+            background: #ffffff;
+
+            font-size: 15px;
+
+            color: #0f172a;
+
+            transition: border 0.2s;
+        }
+
+        input:focus {
+            border-color: #2563eb;
+
+            box-shadow:
+                0 0 0 3px rgba(37, 99, 235, 0.10);
+        }
+
+        input::placeholder {
+            color: #94a3b8;
+        }
+
+        button {
+            display: block;
+
+            width: 100%;
+
+            padding: 14px;
+
+            margin-top: 12px;
+
+            border: none;
+
+            border-radius: 9px;
+
+            font-size: 15px;
+
+            font-weight: bold;
+
+            cursor: pointer;
+
+            transition:
+                opacity 0.2s,
+                transform 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:active {
+            transform: scale(0.99);
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .generate {
+            margin-top: 23px;
+
+            background: #2563eb;
+
+            color: #ffffff;
+        }
+
+        .download {
+            background: #16a34a;
+            color: #ffffff;
+        }
+
+        .whatsapp {
+            background: #25d366;
+            color: #ffffff;
+        }
+
+        .copy {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        #message {
+            display: none;
+
+            margin-top: 16px;
+
+            padding: 13px;
+
+            border-radius: 9px;
+
+            font-size: 13px;
+
+            line-height: 1.5;
+
+            text-align: left;
+
+            overflow-wrap: anywhere;
+        }
+
+        #result {
+            display: none;
+
+            margin-top: 25px;
+
+            padding-top: 22px;
+
+            border-top: 1px solid #e2e8f0;
+
+            text-align: center;
+        }
+
+        #result h2 {
+            margin: 0;
+
+            font-size: 20px;
+
+            color: #172554;
+        }
+
+        #qrImage {
+            display: block;
+
+            width: 300px;
+
+            max-width: 100%;
+
+            height: auto;
+
+            margin: 20px auto;
+
+            background: #ffffff;
+        }
+
+        .info {
+            padding: 15px;
+
+            background: #f1f5f9;
+
+            border-radius: 9px;
+
+            text-align: left;
+
+            font-size: 14px;
+
+            line-height: 1.9;
+
+            overflow-wrap: anywhere;
+        }
+
+        .share {
+            margin-top: 14px;
+
+            padding: 14px;
+
+            background: #eff6ff;
+
+            border-radius: 9px;
+
+            text-align: left;
+
+            font-size: 13px;
+
+            line-height: 1.7;
+
+            overflow-wrap: anywhere;
+        }
+
+        #shareLinkText {
+            margin-top: 7px;
+
+            color: #1d4ed8;
+
+            word-break: break-all;
+        }
+
+        .footer {
+            margin-top: 25px;
+
+            text-align: center;
+
+            font-size: 12px;
+
+            color: #94a3b8;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+                align-items: flex-start;
+            }
+
+            .card {
+                padding: 21px;
+
+                margin-top: 10px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+        }
+    </style>
 </head>
+
 <body>
-<div class="card">
-<div style="font-size:40px">💳</div>
-<h1>UPI QR Generator</h1>
-<p class="subtitle">Generate, Save and Share Payment QR</p>
-<div id="inputForm">
-<div class="group">
-<label>UPI ID</label>
-<input id="upiId" placeholder="example@upi">
-</div>
-<div class="group">
-<label>Payee Name</label>
-<input id="payeeName" placeholder="Business Name">
-</div>
-<div class="group">
-<label>Amount (INR)</label>
-<input id="amount" type="number" min="0.01" step="0.01" placeholder="100">
-</div>
-<div class="group">
-<label>Payment Description</label>
-<input id="note" placeholder="Order / Invoice Details">
-</div>
 
-Generate QR Code
+    <main class="card">
 
-</div>
-<div id="message"></div>
-<div id="result">
-<h3>Scan to Pay</h3>
-<img id="qrImage" alt="UPI QR">
-<div class="info" id="paymentInfo"></div>
-<div class="share">
-<strong>QR Sharing Link:</strong>
-<div id="shareLinkText"></div>
-</div>
+        <!-- HEADER -->
+        <header class="header">
 
-Download QR PNG
-Share on WhatsApp
-Copy QR Image
-Copy Sharing Link
+            <div class="logo">💳</div>
 
-</div>
-<div class="footer">UPI QR Management System</div>
-</div>
+            <h1>UPI QR Generator</h1>
+
+            <p class="subtitle">
+                Generate, Save and Share Payment QR Codes
+            </p>
+
+        </header>
+
+
+        <!-- INPUT FORM -->
+        <section id="inputForm">
+
+            <div class="group">
+
+                <label for="upiId">
+                    UPI ID *
+                </label>
+
+                <input
+                    type="text"
+                    id="upiId"
+                    placeholder="example@upi"
+                    autocomplete="off"
+                    required
+                >
+
+            </div>
+
+
+            <div class="group">
+
+                <label for="payeeName">
+                    Payee Name *
+                </label>
+
+                <input
+                    type="text"
+                    id="payeeName"
+                    placeholder="Business Name"
+                    autocomplete="name"
+                    required
+                >
+
+            </div>
+
+
+            <div class="group">
+
+                <label for="amount">
+                    Amount (INR) *
+                </label>
+
+                <input
+                    type="number"
+                    id="amount"
+                    min="0.01"
+                    max="99999999"
+                    step="0.01"
+                    placeholder="100.00"
+                    inputmode="decimal"
+                    required
+                >
+
+            </div>
+
+
+            <div class="group">
+
+                <label for="note">
+                    Payment Description
+                </label>
+
+                <input
+                    type="text"
+                    id="note"
+                    placeholder="Order / Invoice Details"
+                    maxlength="100"
+                    autocomplete="off"
+                >
+
+            </div>
+
+
+            <button
+                type="button"
+                id="generateButton"
+                class="generate"
+            >
+                Generate QR Code
+            </button>
+
+        </section>
+
+
+        <!-- MESSAGE / STATUS -->
+        <div
+            id="message"
+            role="status"
+            aria-live="polite"
+        ></div>
+
+
+        <!-- QR RESULT -->
+        <section id="result">
+
+            <h2>Scan to Pay</h2>
+
+            <img
+                id="qrImage"
+                alt="Generated UPI Payment QR Code"
+            >
+
+
+            <!-- PAYMENT INFORMATION -->
+            <div
+                class="info"
+                id="paymentInfo"
+            ></div>
+
+
+            <!-- SHARE LINK -->
+            <div class="share">
+
+                <strong>
+                    QR Sharing Link:
+                </strong>
+
+                <div id="shareLinkText"></div>
+
+            </div>
+
+
+            <!-- DOWNLOAD BUTTON -->
+            <button
+                type="button"
+                id="downloadButton"
+                class="download"
+            >
+                Download QR PNG
+            </button>
+
+
+            <!-- WHATSAPP BUTTON -->
+            <button
+                type="button"
+                id="whatsappButton"
+                class="whatsapp"
+            >
+                Share on WhatsApp
+            </button>
+
+
+            <!-- COPY IMAGE BUTTON -->
+            <button
+                type="button"
+                id="copyImageButton"
+                class="copy"
+            >
+                Copy QR Image
+            </button>
+
+
+            <!-- COPY LINK BUTTON -->
+            <button
+                type="button"
+                id="copyLinkButton"
+                class="copy"
+            >
+                Copy Sharing Link
+            </button>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer class="footer">
+
+            UPI QR Management System
+
+            <br>
+
+            Payment status must be verified separately.
+
+        </footer>
+
+    </main>
+
 </body>
 </html>
