@@ -1,260 +1,573 @@
-“use strict”;
+"use strict";
 
-// GOOGLE APPS SCRIPT URL
+/* =========================================
+   CONFIGURATION
+========================================= */
+
 const GOOGLE_SCRIPT_URL =
-“https://script.google.com/macros/s/AKfycbzM3WoVdEIhp2vL6rJxBPdJRG00BjgRag6R8RouNeFlXdwv-OD0ikZ34UvNAh2g8jI-Vg/exec”;
+  "https://script.google.com/macros/s/AKfycbzM3WoVdEIhp2vL6rJxBPdJRG00BjgRag6R8RouNeFlXdwv-OD0ikZ34UvNAh2g8jI-Vg/exec";
 
-let currentUPILink = “”;
-let currentRecordId = “”;
-let currentShareURL = “”;
-let qrBlob = null;
+const SITE_URL = "https://gouravkumar09614.github.io/qr/";
 
-const $ = id => document.getElementById(id);
+/* =========================================
+   GLOBAL VARIABLES
+========================================= */
 
-function showMessage(text,color=”#2563eb”){
-const box=$(“message”);
-box.style.display=“block”;
-box.style.background=color+“15”;
-box.style.color=color;
-box.textContent=text;
-}
+let currentUPILink = "";
+let currentShareLink = "";
+let currentRecordId = "";
+let currentCanvas = null;
+let currentQRDataURL = "";
 
-function escapeHTML(value){
-return String(value).replace(/[&<>”’]/g,c=>({
-“&”:”&”,
-“<”:”<”,
-“>”:”>”,
-‘”’:”"”,
-“’”:”'”
-})[c]);
-}
+/* =========================================
+   DOM ELEMENTS
+========================================= */
 
-function createRecordID(){
-return “QR-”+Date.now().toString(36).toUpperCase()+”-”+
-Math.random().toString(36).slice(2,8).toUpperCase();
-}
+const elements = {
+    form: document.getElementById("inputForm"),
+    upiId: document.getElementById("upiId"),
+    payeeName: document.getElementById("payeeName"),
+    amount: document.getElementById("amount"),
+    note: document.getElementById("note"),
 
-function createShareURL(){
-const base=location.origin+location.pathname;
-const p=new URLSearchParams();
-p.set(“upi”,currentUPILink);
-p.set(“rid”,currentRecordId);
-return base+”?”+p.toString();
-}
+    generateButton: document.getElementById("generateButton"),
+    downloadButton: document.getElementById("downloadButton"),
+    whatsappButton: document.getElementById("whatsappButton"),
+    copyImageButton: document.getElementById("copyImageButton"),
+    copyLinkButton: document.getElementById("copyLinkButton"),
 
-async function saveToGoogleSheets(data){
-if(!GOOGLE_SCRIPT_URL){
-showMessage(“Google Sheets URL missing.”,”#dc2626”);
-return;
-}
+    message: document.getElementById("message"),
+    result: document.getElementById("result"),
+    qrImage: document.getElementById("qrImage"),
+    paymentInfo: document.getElementById("paymentInfo"),
+    shareLinkText: document.getElementById("shareLinkText")
+};
 
-try{
-    await fetch(GOOGLE_SCRIPT_URL,{
-        method:"POST",
-        mode:"no-cors",
-        headers:{
-            "Content-Type":"text/plain;charset=utf-8"
-        },
-        body:JSON.stringify(data)
-    });
-    showMessage(
-        "Submission sent to Google Sheets. Check your sheet to confirm.",
-        "#16a34a"
-    );
-}catch(error){
-    console.error(error);
-    showMessage("Google Sheets submission failed.","#dc2626");
-}
+/* =========================================
+   INITIALIZATION
+========================================= */
 
-}
+document.addEventListener("DOMContentLoaded", initializeApp);
 
-async function generateQR(sharedData=null,sharedRecordId=null){
-
-const button=$("generateButton");
-button.disabled=true;
-try{
-    // CHECK LOCAL QR LIBRARY
-    if(!window.QRCode || typeof QRCode.toCanvas!=="function"){
-        throw new Error(
-            "qrcode.min.js missing or incompatible. Upload the correct browser build."
+function initializeApp() {
+    if (typeof QRCode === "undefined") {
+        showMessage(
+            "QR library load nahi hui. qrcode.min.js file check karo.",
+            "error"
         );
-    }
-    const upiId=sharedData?
-        sharedData.pa:$("upiId").value.trim();
-    const payee=sharedData?
-        sharedData.pn:$("payeeName").value.trim();
-    const amountText=sharedData?
-        sharedData.am:$("amount").value.trim();
-    const note=sharedData?
-        (sharedData.tn||""):$("note").value.trim();
-    if(!upiId||!payee||!amountText){
-        showMessage("Fill all required fields.","#dc2626");
         return;
     }
-    if(!/^[^@\s]+@[^@\s]+$/.test(upiId)){
-        showMessage("Invalid UPI ID.","#dc2626");
+
+    if (!elements.form || !elements.qrImage) {
+        console.error("Required HTML elements missing.");
         return;
     }
-    const amount=Number(amountText);
-    if(!Number.isFinite(amount)||amount<=0){
-        showMessage("Enter a valid amount.","#dc2626");
-        return;
-    }
-    const p=new URLSearchParams();
-    p.set("pa",upiId);
-    p.set("pn",payee);
-    p.set("am",amount.toFixed(2));
-    p.set("cu","INR");
-    if(note)p.set("tn",note);
-    currentUPILink="upi://pay?"+p.toString();
-    currentRecordId=sharedRecordId||createRecordID();
-    currentShareURL=createShareURL();
-    const canvas=document.createElement("canvas");
-    await QRCode.toCanvas(canvas,currentUPILink,{
-        width:400,
-        margin:4,
-        errorCorrectionLevel:"M"
+
+    elements.form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        generateQR();
     });
-    qrBlob=await new Promise((resolve,reject)=>{
-        canvas.toBlob(blob=>{
-            if(blob)resolve(blob);
-            else reject(new Error("PNG creation failed"));
-        },"image/png");
-    });
-    $("qrImage").src=URL.createObjectURL(qrBlob);
-    $("paymentInfo").innerHTML=
-        "<strong>Record ID:</strong> "+escapeHTML(currentRecordId)+
-        "<br><strong>Payee:</strong> "+escapeHTML(payee)+
-        "<br><strong>UPI ID:</strong> "+escapeHTML(upiId)+
-        "<br><strong>Amount:</strong> ₹"+amount.toFixed(2)+
-        "<br><strong>Description:</strong> "+escapeHTML(note||"None")+
-        "<br><strong>Status:</strong> PENDING";
-    $("shareLinkText").textContent=currentShareURL;
-    $("result").style.display="block";
-    $("inputForm").classList.add("hidden");
-    if(!sharedData){
-        await saveToGoogleSheets({
-            recordId:currentRecordId,
-            createdAt:new Date().toISOString(),
-            upiId,
-            payeeName:payee,
-            amount:amount.toFixed(2),
-            currency:"INR",
-            description:note,
-            upiUri:currentUPILink,
-            shareUrl:currentShareURL,
-            paymentStatus:"PENDING"
-        });
-    }else{
-        showMessage("Shared QR loaded successfully.","#16a34a");
+
+    if (elements.downloadButton) {
+        elements.downloadButton.addEventListener("click", downloadQR);
     }
-}catch(error){
-    console.error(error);
-    showMessage(error.message,"#dc2626");
-}finally{
-    button.disabled=false;
-}
 
-}
-
-function downloadQR(){
-if(!qrBlob)return;
-const url=URL.createObjectURL(qrBlob);
-const a=document.createElement(“a”);
-a.href=url;
-a.download=currentRecordId+”.png”;
-a.click();
-setTimeout(()=>URL.revokeObjectURL(url),2000);
-}
-
-async function copyQRImage(){
-if(!qrBlob)return;
-try{
-await navigator.clipboard.write([
-new ClipboardItem({“image/png”:qrBlob})
-]);
-showMessage(“QR image copied!”,”#16a34a”);
-}catch(error){
-showMessage(“Image copy unavailable. Download instead.”,”#d97706”);
-}
-}
-
-async function copyShareLink(){
-if(!currentShareURL)return;
-try{
-await navigator.clipboard.writeText(currentShareURL);
-showMessage(“Sharing link copied!”,”#16a34a”);
-}catch(error){
-prompt(“Copy sharing link:”,currentShareURL);
-}
-}
-
-async function shareWhatsApp(){
-if(!qrBlob)return;
-
-const file=new File([qrBlob],currentRecordId+".png",{
-    type:"image/png"
-});
-try{
-    if(navigator.share&&navigator.canShare&&
-       navigator.canShare({files:[file]})){
-        await navigator.share({
-            files:[file],
-            title:"UPI Payment QR",
-            text:"Payment QR "+currentRecordId+"\n"+currentShareURL
-        });
-    }else{
-        downloadQR();
-        window.open(
-            "https://wa.me/?text="+
-            encodeURIComponent("Payment QR: "+currentShareURL),
-            "_blank"
-        );
+    if (elements.whatsappButton) {
+        elements.whatsappButton.addEventListener("click", shareWhatsApp);
     }
-}catch(error){
-    if(error.name!=="AbortError"){
-        showMessage("Sharing failed. Download QR instead.","#dc2626");
+
+    if (elements.copyImageButton) {
+        elements.copyImageButton.addEventListener("click", copyQRImage);
     }
+
+    if (elements.copyLinkButton) {
+        elements.copyLinkButton.addEventListener("click", copyShareLink);
+    }
+
+    if (elements.result) {
+        elements.result.hidden = true;
+    }
+
+    loadSharedQR();
 }
 
+/* =========================================
+   MESSAGE SYSTEM
+========================================= */
+
+function showMessage(message, type = "info") {
+    if (!elements.message) {
+        console.log(message);
+        return;
+    }
+
+    elements.message.textContent = message;
+    elements.message.className = "message " + type;
+    elements.message.hidden = false;
 }
 
-async function loadSharedQR(){
-const params=new URLSearchParams(location.search);
-const sharedUPI=params.get(“upi”);
-const rid=params.get(“rid”);
+function hideMessage() {
+    if (!elements.message) return;
 
-if(!sharedUPI)return;
-try{
-    const url=new URL(sharedUPI);
-    if(url.protocol!=="upi:"||url.hostname!=="pay"){
-        throw new Error("Invalid UPI link");
+    elements.message.textContent = "";
+    elements.message.hidden = true;
+}
+
+/* =========================================
+   VALIDATION
+========================================= */
+
+function validateInputs() {
+    const upiId = elements.upiId.value.trim();
+    const payeeName = elements.payeeName.value.trim();
+    const amountValue = elements.amount.value.trim();
+    const note = elements.note.value.trim();
+
+    if (!upiId) {
+        showMessage("Please UPI ID enter karo.", "error");
+        elements.upiId.focus();
+        return null;
     }
-    const p=url.searchParams;
-    const data={
-        pa:p.get("pa"),
-        pn:p.get("pn"),
-        am:p.get("am"),
-        tn:p.get("tn")||""
+
+    if (!/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/.test(upiId)) {
+        showMessage("Please valid UPI ID enter karo.", "error");
+        elements.upiId.focus();
+        return null;
+    }
+
+    if (!payeeName) {
+        showMessage("Please payee name enter karo.", "error");
+        elements.payeeName.focus();
+        return null;
+    }
+
+    if (!amountValue) {
+        showMessage("Please amount enter karo.", "error");
+        elements.amount.focus();
+        return null;
+    }
+
+    const amount = Number(amountValue);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        showMessage("Amount zero se greater hona chahiye.", "error");
+        elements.amount.focus();
+        return null;
+    }
+
+    if (amount > 10000000) {
+        showMessage("Amount bahut zyada hai. Please check karo.", "error");
+        elements.amount.focus();
+        return null;
+    }
+
+    return {
+        upiId,
+        payeeName,
+        amount: amount.toFixed(2),
+        note
     };
-    if(!data.pa||!data.pn||!data.am){
-        throw new Error("Incomplete payment details");
+}
+
+/* =========================================
+   GENERATE UNIQUE RECORD ID
+========================================= */
+
+function generateRecordId() {
+    const randomPart = Math.random()
+        .toString(36)
+        .substring(2, 8)
+        .toUpperCase();
+
+    return "QR-" + Date.now() + "-" + randomPart;
+}
+
+/* =========================================
+   CREATE UPI PAYMENT LINK
+========================================= */
+
+function createUPILink(data) {
+    const params = new URLSearchParams();
+
+    params.set("pa", data.upiId);
+    params.set("pn", data.payeeName);
+    params.set("am", data.amount);
+    params.set("cu", "INR");
+
+    if (data.note) {
+        params.set("tn", data.note);
     }
-    $("inputForm").classList.add("hidden");
-    await generateQR(data,rid);
-}catch(error){
-    showMessage(error.message,"#dc2626");
+
+    return "upi://pay?" + params.toString();
 }
 
+/* =========================================
+   CREATE SHARE LINK
+========================================= */
+
+function createShareLink(upiLink, recordId) {
+    const shareURL = new URL(SITE_URL);
+
+    shareURL.searchParams.set("upi", upiLink);
+    shareURL.searchParams.set("rid", recordId);
+
+    return shareURL.toString();
 }
 
-document.addEventListener(“DOMContentLoaded”,()=>{
+/* =========================================
+   GENERATE QR CODE
+========================================= */
 
-$("generateButton").addEventListener("click",()=>generateQR());
-$("downloadButton").addEventListener("click",downloadQR);
-$("whatsappButton").addEventListener("click",shareWhatsApp);
-$("copyImageButton").addEventListener("click",copyQRImage);
-$("copyLinkButton").addEventListener("click",copyShareLink);
-loadSharedQR();
+async function generateQR(sharedData = null, sharedRecordId = null) {
+    hideMessage();
 
-});
+    const button = elements.generateButton;
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Generating...";
+    }
+
+    try {
+        let data;
+
+        if (sharedData) {
+            data = sharedData;
+        } else {
+            data = validateInputs();
+
+            if (!data) {
+                return;
+            }
+        }
+
+        const recordId = sharedRecordId || generateRecordId();
+
+        const upiLink = createUPILink(data);
+        const shareLink = createShareLink(upiLink, recordId);
+
+        const canvas = document.createElement("canvas");
+
+        await QRCode.toCanvas(canvas, upiLink, {
+            width: 320,
+            margin: 3,
+            errorCorrectionLevel: "H",
+            color: {
+                dark: "#000000",
+                light: "#FFFFFF"
+            }
+        });
+
+        currentCanvas = canvas;
+        currentQRDataURL = canvas.toDataURL("image/png");
+        currentUPILink = upiLink;
+        currentShareLink = shareLink;
+        currentRecordId = recordId;
+
+        displayQR(data, recordId);
+
+        if (!sharedData) {
+            saveToGoogleSheet(data, recordId, upiLink, shareLink);
+        }
+
+        showMessage(
+            sharedData
+                ? "Shared QR code successfully loaded."
+                : "QR code generated. Sheet submission sent.",
+            "success"
+        );
+
+    } catch (error) {
+        console.error("QR generation error:", error);
+
+        showMessage(
+            "QR generate nahi hua. QR library aur internet connection check karo.",
+            "error"
+        );
+
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = "Generate QR Code";
+        }
+    }
+}
+
+/* =========================================
+   DISPLAY QR RESULT
+========================================= */
+
+function displayQR(data, recordId) {
+    elements.qrImage.src = currentQRDataURL;
+    elements.qrImage.alt = "UPI Payment QR Code";
+
+    if (elements.paymentInfo) {
+        elements.paymentInfo.textContent =
+            "Payee: " + data.payeeName +
+            " | UPI ID: " + data.upiId +
+            " | Amount: ₹" + data.amount +
+            " | Record ID: " + recordId;
+    }
+
+    if (elements.shareLinkText) {
+        elements.shareLinkText.textContent = currentShareLink;
+    }
+
+    if (elements.result) {
+        elements.result.hidden = false;
+    }
+
+    if (elements.form) {
+        elements.form.hidden = true;
+    }
+}
+
+/* =========================================
+   SAVE DATA TO GOOGLE SHEET
+========================================= */
+
+async function saveToGoogleSheet(data, recordId, upiLink, shareLink) {
+    const payload = {
+        action: "save",
+
+        recordId: recordId,
+        generatedAt: new Date().toISOString(),
+
+        upiId: data.upiId,
+        payeeName: data.payeeName,
+        amount: data.amount,
+        currency: "INR",
+        description: data.note,
+
+        upiPaymentLink: upiLink,
+        paymentStatus: "PENDING",
+
+        utr: "",
+        verificationDate: "",
+        adminNotes: "",
+
+        sharingLink: shareLink
+    };
+
+    try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: {
+                "Content-Type": "text/plain;charset=utf-8"
+            },
+            body: JSON.stringify(payload)
+        });
+
+        console.log("Google Sheet submission sent:", payload);
+
+    } catch (error) {
+        console.error("Google Sheet submission error:", error);
+
+        showMessage(
+            "QR generate ho gaya, lekin Google Sheet request send nahi ho payi.",
+            "error"
+        );
+    }
+}
+
+/* =========================================
+   DOWNLOAD QR CODE
+========================================= */
+
+function downloadQR() {
+    if (!currentQRDataURL) {
+        showMessage("Pehle QR generate karo.", "error");
+        return;
+    }
+
+    const link = document.createElement("a");
+
+    link.href = currentQRDataURL;
+    link.download = "UPI-QR-" + currentRecordId + ".png";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+}
+
+/* =========================================
+   COPY QR IMAGE
+========================================= */
+
+async function copyQRImage() {
+    if (!currentCanvas) {
+        showMessage("Pehle QR generate karo.", "error");
+        return;
+    }
+
+    try {
+        if (!navigator.clipboard || !window.ClipboardItem) {
+            throw new Error("Image clipboard not supported.");
+        }
+
+        const blob = await new Promise((resolve, reject) => {
+            currentCanvas.toBlob((result) => {
+                if (result) {
+                    resolve(result);
+                } else {
+                    reject(new Error("Image conversion failed."));
+                }
+            }, "image/png");
+        });
+
+        await navigator.clipboard.write([
+            new ClipboardItem({
+                "image/png": blob
+            })
+        ]);
+
+        showMessage("QR image copied successfully.", "success");
+
+    } catch (error) {
+        console.error("Copy image error:", error);
+
+        showMessage(
+            "Image copy supported nahi hai. QR download karke share karo.",
+            "error"
+        );
+    }
+}
+
+/* =========================================
+   COPY SHARE LINK
+========================================= */
+
+async function copyShareLink() {
+    if (!currentShareLink) {
+        showMessage("Pehle QR generate karo.", "error");
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(currentShareLink);
+
+        showMessage("Share link copied successfully.", "success");
+
+    } catch (error) {
+        const textArea = document.createElement("textarea");
+
+        textArea.value = currentShareLink;
+        textArea.style.position = "fixed";
+        textArea.style.opacity = "0";
+
+        document.body.appendChild(textArea);
+
+        textArea.select();
+
+        const copied = document.execCommand("copy");
+
+        textArea.remove();
+
+        if (copied) {
+            showMessage("Share link copied successfully.", "success");
+        } else {
+            showMessage("Link copy nahi ho paya.", "error");
+        }
+    }
+}
+
+/* =========================================
+   WHATSAPP SHARE
+========================================= */
+
+function shareWhatsApp() {
+    if (!currentShareLink) {
+        showMessage("Pehle QR generate karo.", "error");
+        return;
+    }
+
+    const message =
+        "UPI Payment QR Details\n\n" +
+        "Payment Link: " + currentUPILink + "\n\n" +
+        "Open QR: " + currentShareLink;
+
+    const whatsappURL =
+        "https://wa.me/?text=" + encodeURIComponent(message);
+
+    window.open(whatsappURL, "_blank", "noopener,noreferrer");
+}
+
+/* =========================================
+   LOAD SHARED QR FROM URL
+========================================= */
+
+function loadSharedQR() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+
+        const sharedUPI = params.get("upi");
+        const sharedRecordId = params.get("rid");
+
+        if (!sharedUPI) {
+            return;
+        }
+
+        const upiURL = new URL(sharedUPI);
+
+        if (
+            upiURL.protocol !== "upi:" ||
+            upiURL.hostname !== "pay"
+        ) {
+            showMessage("Invalid UPI payment link.", "error");
+            return;
+        }
+
+        const upiParams = upiURL.searchParams;
+
+        const upiId = upiParams.get("pa");
+        const payeeName = upiParams.get("pn");
+        const amount = upiParams.get("am");
+        const note = upiParams.get("tn") || "";
+
+        if (!upiId || !payeeName || !amount) {
+            showMessage("Shared payment details incomplete hain.", "error");
+            return;
+        }
+
+        const amountNumber = Number(amount);
+
+        if (!Number.isFinite(amountNumber) || amountNumber <= 0) {
+            showMessage("Shared payment amount invalid hai.", "error");
+            return;
+        }
+
+        const sharedData = {
+            upiId: upiId,
+            payeeName: payeeName,
+            amount: amountNumber.toFixed(2),
+            note: note
+        };
+
+        if (elements.upiId) {
+            elements.upiId.value = sharedData.upiId;
+        }
+
+        if (elements.payeeName) {
+            elements.payeeName.value = sharedData.payeeName;
+        }
+
+        if (elements.amount) {
+            elements.amount.value = sharedData.amount;
+        }
+
+        if (elements.note) {
+            elements.note.value = sharedData.note;
+        }
+
+        generateQR(sharedData, sharedRecordId || generateRecordId());
+
+    } catch (error) {
+        console.error("Shared QR loading error:", error);
+
+        showMessage(
+            "Share link invalid hai ya payment details read nahi ho paayi.",
+            "error"
+        );
+    }
+}
