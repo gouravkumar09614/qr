@@ -1,651 +1,97 @@
-<script>
-
-// =====================================
-// GOOGLE SHEETS CONFIGURATION
-// =====================================
-
-const GOOGLE_SCRIPT_URL =
-"https://script.google.com/macros/s/AKfycbzM3WoVdEIhp2v6LrJxBPdJRG00BjgRag6R8RouNeFlXdwv-OD0ikZ34UvNAh2g8jI-Vg/exec";
-
-
-// =====================================
-// GLOBAL VARIABLES
-// =====================================
-
-let currentUPILink = "";
-
-let currentRecordId = "";
-
-let currentShareURL = "";
-
-let qrBlob = null;
-
-
-// =====================================
-// UNIQUE RECORD ID
-// =====================================
-
-function createRecordID() {
-
-    return "QR-" +
-        Date.now().toString(36).toUpperCase() +
-        "-" +
-        Math.random().toString(36)
-        .substring(2,8).toUpperCase();
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPI QR Generator</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;padding:20px;min-height:100vh;
+display:flex;align-items:center;justify-content:center;
+background:linear-gradient(135deg,#e8f0ff,#f5f7fb);
+font-family:Arial,sans-serif
 }
-
-
-// =====================================
-// MESSAGE SYSTEM
-// =====================================
-
-function showMessage(text, color="#2563eb") {
-
-    const box = document.getElementById("message");
-
-    box.style.display = "block";
-
-    box.style.background = color + "15";
-
-    box.style.color = color;
-
-    box.textContent = text;
-
+.card{
+width:100%;max-width:430px;padding:26px;
+background:white;border-radius:18px;text-align:center;
+box-shadow:0 10px 35px #0001
 }
-
-
-// =====================================
-// HTML ESCAPE
-// =====================================
-
-function escapeHTML(value) {
-
-    return String(value).replace(/[&<>"']/g, char => ({
-
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-
-    })[char]);
-
+h1{color:#172554;font-size:24px}
+.subtitle{color:#64748b;font-size:14px}
+.group{text-align:left;margin-top:16px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:7px}
+input{
+width:100%;padding:13px;border:1px solid #cbd5e1;
+border-radius:8px;font-size:15px
 }
-
-
-// =====================================
-// CREATE GITHUB SHARE URL
-// =====================================
-
-function createShareURL() {
-
-    const baseURL =
-        window.location.origin +
-        window.location.pathname;
-
-    return baseURL +
-        "?upi=" + encodeURIComponent(currentUPILink) +
-        "&rid=" + encodeURIComponent(currentRecordId);
-
+button{
+width:100%;padding:14px;margin-top:11px;
+border:0;border-radius:9px;font-size:15px;
+font-weight:bold;cursor:pointer
 }
-
-
-// =====================================
-// GOOGLE SHEETS SAVE
-// =====================================
-
-async function saveToGoogleSheets(data) {
-
-    if (!GOOGLE_SCRIPT_URL) {
-
-        showMessage(
-            "Google Sheets URL missing.",
-            "#dc2626"
-        );
-
-        return;
-
-    }
-
-    try {
-
-        await fetch(GOOGLE_SCRIPT_URL, {
-
-            method: "POST",
-
-            mode: "no-cors",
-
-            headers: {
-
-                "Content-Type": "text/plain;charset=utf-8"
-
-            },
-
-            body: JSON.stringify(data)
-
-        });
-
-        showMessage(
-            "QR generated. Google Sheets submission sent. Check QR_Log.",
-            "#16a34a"
-        );
-
-    }
-
-    catch(error) {
-
-        console.error(error);
-
-        showMessage(
-            "QR generated, but Google Sheets submission failed.",
-            "#dc2626"
-        );
-
-    }
-
+button:disabled{opacity:.6}
+.generate{background:#2563eb;color:white}
+.download{background:#16a34a;color:white}
+.whatsapp{background:#25d366;color:white}
+.copy{background:#e2e8f0;color:#1e293b}
+#result{display:none;margin-top:24px;border-top:1px solid #ddd;padding-top:18px}
+#qrImage{width:300px;max-width:100%;margin:18px auto;display:block}
+.info,.share{
+padding:13px;background:#f1f5f9;border-radius:9px;
+text-align:left;font-size:14px;line-height:1.8;overflow-wrap:anywhere
 }
-
-
-// =====================================
-// GENERATE QR
-// =====================================
-
-async function generateQR(sharedData=null, sharedRecordId=null) {
-
-    const button = document.getElementById("generateButton");
-
-    button.disabled = true;
-
-    try {
-
-        // LOAD QR LIBRARY
-
-        await loadQRCodeLibrary();
-
-
-        // GET FORM DATA
-
-        const upiId = sharedData
-            ? sharedData.pa
-            : document.getElementById("upiId").value.trim();
-
-        const payee = sharedData
-            ? sharedData.pn
-            : document.getElementById("payeeName").value.trim();
-
-        const amountValue = sharedData
-            ? sharedData.am
-            : document.getElementById("amount").value.trim();
-
-        const note = sharedData
-            ? (sharedData.tn || "")
-            : document.getElementById("note").value.trim();
-
-
-        // VALIDATION
-
-        if (!upiId || !payee || !amountValue) {
-
-            showMessage(
-                "Please fill all required fields.",
-                "#dc2626"
-            );
-
-            return;
-
-        }
-
-        if (!/^[^@\s]+@[^@\s]+$/.test(upiId)) {
-
-            showMessage(
-                "Invalid UPI ID.",
-                "#dc2626"
-            );
-
-            return;
-
-        }
-
-        const amount = Number(amountValue);
-
-        if (
-            !Number.isFinite(amount) ||
-            amount <= 0 ||
-            amount > 10000000
-        ) {
-
-            showMessage(
-                "Enter a valid amount.",
-                "#dc2626"
-            );
-
-            return;
-
-        }
-
-
-        // CREATE UPI URI
-
-        const params = new URLSearchParams();
-
-        params.set("pa", upiId);
-
-        params.set("pn", payee);
-
-        params.set("am", amount.toFixed(2));
-
-        params.set("cu", "INR");
-
-        if (note) {
-
-            params.set("tn", note);
-
-        }
-
-        currentUPILink =
-            "upi://pay?" + params.toString();
-
-
-        // PRESERVE RECORD ID
-
-        currentRecordId =
-            sharedRecordId || createRecordID();
-
-
-        // CREATE SHARE LINK
-
-        currentShareURL = createShareURL();
-
-
-        // GENERATE QR CANVAS
-
-        const canvas = document.createElement("canvas");
-
-        await QRCode.toCanvas(
-
-            canvas,
-
-            currentUPILink,
-
-            {
-
-                width: 400,
-
-                margin: 4,
-
-                errorCorrectionLevel: "M",
-
-                color: {
-
-                    dark: "#000000",
-
-                    light: "#ffffff"
-
-                }
-
-            }
-
-        );
-
-
-        // CONVERT TO PNG
-
-        qrBlob = await new Promise(resolve => {
-
-            canvas.toBlob(resolve, "image/png");
-
-        });
-
-        if (!qrBlob) {
-
-            throw new Error("PNG creation failed.");
-
-        }
-
-
-        // DISPLAY IMAGE
-
-        const imageURL = URL.createObjectURL(qrBlob);
-
-        const image = document.getElementById("qrImage");
-
-        if (image.dataset.url) {
-
-            URL.revokeObjectURL(image.dataset.url);
-
-        }
-
-        image.src = imageURL;
-
-        image.dataset.url = imageURL;
-
-
-        // PAYMENT DETAILS
-
-        document.getElementById("paymentInfo").innerHTML =
-
-            "<strong>Record ID:</strong> " +
-            escapeHTML(currentRecordId) +
-
-            "<br><strong>Payee:</strong> " +
-            escapeHTML(payee) +
-
-            "<br><strong>UPI ID:</strong> " +
-            escapeHTML(upiId) +
-
-            "<br><strong>Amount:</strong> ₹" +
-            amount.toFixed(2) +
-
-            "<br><strong>Description:</strong> " +
-            escapeHTML(note || "None") +
-
-            "<br><strong>Status:</strong> PENDING";
-
-
-        // DISPLAY SHARE LINK
-
-        document.getElementById("shareLinkText").textContent =
-            currentShareURL;
-
-
-        document.getElementById("result").style.display = "block";
-
-        document.getElementById("inputForm")
-            .classList.add("form-hidden");
-
-
-        // SAVE ONLY NEW QR
-
-        if (!sharedData) {
-
-            const record = {
-
-                recordId: currentRecordId,
-
-                createdAt: new Date().toISOString(),
-
-                upiId: upiId,
-
-                payeeName: payee,
-
-                amount: amount.toFixed(2),
-
-                currency: "INR",
-
-                description: note,
-
-                upiUri: currentUPILink,
-
-                shareUrl: currentShareURL,
-
-                paymentStatus: "PENDING"
-
-            };
-
-            saveToGoogleSheets(record);
-
-        }
-
-        else {
-
-            showMessage(
-                "Original QR loaded successfully!",
-                "#16a34a"
-            );
-
-        }
-
-    }
-
-    catch(error) {
-
-        console.error(error);
-
-        showMessage(
-            "QR generation failed: " + error.message,
-            "#dc2626"
-        );
-
-    }
-
-    finally {
-
-        button.disabled = false;
-
-    }
-
-}
-
-
-// =====================================
-// DOWNLOAD QR
-// =====================================
-
-function downloadQR() {
-
-    if (!qrBlob) return;
-
-    const url = URL.createObjectURL(qrBlob);
-
-    const link = document.createElement("a");
-
-    link.href = url;
-
-    link.download = currentRecordId + ".png";
-
-    document.body.appendChild(link);
-
-    link.click();
-
-    link.remove();
-
-    setTimeout(() => URL.revokeObjectURL(url), 3000);
-
-}
-
-
-// =====================================
-// WHATSAPP SHARING
-// =====================================
-
-async function shareWhatsApp() {
-
-    if (!qrBlob) return;
-
-    const file = new File(
-
-        [qrBlob],
-
-        currentRecordId + ".png",
-
-        { type: "image/png" }
-
-    );
-
-    try {
-
-        if (
-            navigator.share &&
-            navigator.canShare &&
-            navigator.canShare({files:[file]})
-        ) {
-
-            await navigator.share({
-
-                files: [file],
-
-                title: "UPI Payment QR",
-
-                text: "Payment QR - " +
-                    currentRecordId +
-                    "\n" +
-                    currentShareURL
-
-            });
-
-        }
-
-        else {
-
-            downloadQR();
-
-            alert("QR downloaded. Attach it in WhatsApp.");
-
-        }
-
-    }
-
-    catch(error) {
-
-        if (error.name !== "AbortError") {
-
-            console.error(error);
-
-            alert("Sharing unavailable. Download QR instead.");
-
-        }
-
-    }
-
-}
-
-
-// =====================================
-// COPY QR IMAGE
-// =====================================
-
-async function copyQRImage() {
-
-    if (!qrBlob) return;
-
-    try {
-
-        await navigator.clipboard.write([
-
-            new ClipboardItem({
-
-                "image/png": qrBlob
-
-            })
-
-        ]);
-
-        alert("QR image copied successfully!");
-
-    }
-
-    catch(error) {
-
-        alert("Image copying unavailable. Download QR.");
-
-    }
-
-}
-
-
-// =====================================
-// COPY SHARE LINK
-// =====================================
-
-async function copyShareLink() {
-
-    if (!currentShareURL) {
-
-        alert("Generate QR first!");
-
-        return;
-
-    }
-
-    try {
-
-        await navigator.clipboard.writeText(currentShareURL);
-
-        alert("QR Sharing Link copied successfully!");
-
-    }
-
-    catch(error) {
-
-        prompt("Copy sharing link:", currentShareURL);
-
-    }
-
-}
-
-
-// =====================================
-// LOAD SHARED QR
-// =====================================
-
-window.addEventListener("DOMContentLoaded", async function() {
-
-    const params = new URLSearchParams(
-        window.location.search
-    );
-
-    const sharedUPI = params.get("upi");
-
-    const recordId = params.get("rid");
-
-    if (!sharedUPI) return;
-
-    try {
-
-        const url = new URL(sharedUPI);
-
-        if (
-            url.protocol !== "upi:" ||
-            url.hostname !== "pay"
-        ) {
-
-            throw new Error("Invalid UPI payment link.");
-
-        }
-
-        const p = url.searchParams;
-
-        const sharedData = {
-
-            pa: p.get("pa"),
-
-            pn: p.get("pn"),
-
-            am: p.get("am"),
-
-            tn: p.get("tn") || ""
-
-        };
-
-        if (
-            !sharedData.pa ||
-            !sharedData.pn ||
-            !sharedData.am
-        ) {
-
-            throw new Error("Incomplete payment information.");
-
-        }
-
-        await generateQR(
-            sharedData,
-            recordId || null
-        );
-
-    }
-
-    catch(error) {
-
-        console.error(error);
-
-        showMessage(
-            "Invalid sharing link: " + error.message,
-            "#dc2626"
-        );
-
-    }
-
-});
-
-</script>
+.share{margin-top:12px;background:#eff6ff;font-size:12px}
+#message{display:none;margin-top:12px;padding:12px;border-radius:8px;text-align:left;font-size:13px;overflow-wrap:anywhere}
+.footer{margin-top:24px;font-size:12px;color:#94a3b8}
+.hidden{display:none!important}
+</style>
+<script src="./qrcode.min.js" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<div class="card">
+<div style="font-size:40px">💳</div>
+<h1>UPI QR Generator</h1>
+<p class="subtitle">Generate, Save and Share Payment QR</p>
+<div id="inputForm">
+<div class="group">
+<label>UPI ID</label>
+<input id="upiId" placeholder="example@upi">
+</div>
+<div class="group">
+<label>Payee Name</label>
+<input id="payeeName" placeholder="Business Name">
+</div>
+<div class="group">
+<label>Amount (INR)</label>
+<input id="amount" type="number" min="0.01" step="0.01" placeholder="100">
+</div>
+<div class="group">
+<label>Payment Description</label>
+<input id="note" placeholder="Order / Invoice Details">
+</div>
+
+Generate QR Code
+
+</div>
+<div id="message"></div>
+<div id="result">
+<h3>Scan to Pay</h3>
+<img id="qrImage" alt="UPI QR">
+<div class="info" id="paymentInfo"></div>
+<div class="share">
+<strong>QR Sharing Link:</strong>
+<div id="shareLinkText"></div>
+</div>
+
+Download QR PNG
+Share on WhatsApp
+Copy QR Image
+Copy Sharing Link
+
+</div>
+<div class="footer">UPI QR Management System</div>
+</div>
+</body>
+</html>
